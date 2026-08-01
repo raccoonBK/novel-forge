@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/novels/*
+!data/novels/.gitkeep
+data/chroma/
+data/output/
+data/work/
+*.sqlite*
+*.log
+train/style_pairs.json
+train/output/

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novel Forge · 文风仿写工作台</title>
+<style>
+:root{
+  --bg:#faf9f7; --panel:#ffffff; --line:#e6e3dd; --text:#22201d; --muted:#7d7970;
+  --accent:#4a5f8a; --ok:#3b6d11; --warn:#854f0b; --bad:#a32d2d; --chip:#f1efe8;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.7}
+header{padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:16px;font-weight:500;margin:0}
+.stat{font-size:12px;color:var(--muted)}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:0;height:calc(100vh - 53px)}
+.side{border-right:1px solid var(--line);padding:20px;overflow-y:auto;background:var(--panel)}
+.main{padding:24px 32px;overflow-y:auto}
+label{display:block;font-size:12px;color:var(--muted);margin:16px 0 6px}
+textarea,input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;
+  font-family:inherit;font-size:13px;background:#fff;color:var(--text);resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--accent)}
+button{padding:10px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;
+  font-size:13px;cursor:pointer;font-family:inherit}
+button:hover{opacity:.9} button:disabled{background:#c8c5be;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);padding:6px 12px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.log{margin-top:18px;font-size:12px;color:var(--muted);max-height:180px;overflow-y:auto;
+  border-top:1px solid var(--line);padding-top:12px}
+.log div{padding:2px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:16px}
+.card h2{font-size:14px;font-weight:500;margin:0 0 10px}
+.logline{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--chip);border-radius:20px;padding:3px 11px;font-size:12px;color:var(--muted)}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:14px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.sec-meta{font-size:12px;color:var(--muted)}
+.badge{font-size:11px;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.b-ok{background:#eaf3de;color:var(--ok)} .b-bad{background:#fcebeb;color:var(--bad)}
+.b-warn{background:#faeeda;color:var(--warn)}
+.prose{white-space:pre-wrap;font-family:"Songti SC","SimSun",Georgia,serif;font-size:15px;line-height:2}
+.empty{color:var(--muted);text-align:center;padding:80px 20px;font-size:13px}
+.evi{margin-top:8px;font-size:12px;color:var(--bad);background:#fcebeb;padding:8px 12px;border-radius:8px}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);
+  border-top-color:var(--accent);border-radius:50%;animation:s .7s linear infinite;vertical-align:-1px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;height:auto}.side{border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Novel Forge</h1>
+  <span class="stat" id="stat">加载中…</span>
+</header>
+
+<div class="wrap">
+  <aside class="side">
+    <label>核心灵感 / 主题</label>
+    <textarea id="insp" rows="4" placeholder="例：记忆可以被交易，一个专门收购别人痛苦回忆的商人，某天买到了自己的记忆"></textarea>
+
+    <label>目标文风（可留空自动匹配）</label>
+    <input id="style" list="authorlist" placeholder="库内作者名 / 书名 / 文风描述">
+    <datalist id="authorlist"></datalist>
+
+    <label>目标字数</label>
+    <select id="chars">
+      <option value="3000">3000 字（短篇速览）</option>
+      <option value="6000" selected>6000 字（标准短篇）</option>
+      <option value="12000">12000 字</option>
+      <option value="20000">20000 字（中篇）</option>
+    </select>
+
+    <div class="row">
+      <button id="go">开始生成</button>
+      <button class="ghost" id="exp" disabled>导出 Markdown</button>
+    </div>
+
+    <label style="margin-top:28px">上传小说（压缩包）</label>
+    <div class="row" style="margin-top:0">
+      <input type="file" id="file" accept=".zip,.tar.gz,.tgz" style="flex:1">
+      <button class="ghost" id="upload">上传</button>
+    </div>
+    <div class="row" style="margin-top:4px">
+      <button class="ghost" id="startIngest" style="flex:1">开始建库</button>
+      <span id="ingestStat" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+
+    <div class="log" id="log"></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="empty">左侧输入灵感，点击「开始生成」<br>系统会先出大纲，通过情节去重后逐段成稿</div>
+  </main>
+</div>
+
+<script>
+// 自动检测 API 地址：同源或部署时指定的后端 URL
+const API_BASE = new URLSearchParams(location.search).get('api') || '';
+const $=id=>document.getElementById(id);
+let state={outline:null,sections:[],title:'',insp:'',style:''};
+
+fetch(API_BASE+'/api/status').then(r=>r.json()).then(d=>{
+  $('stat').textContent=`库内 ${d.novels} 篇 · ${d.style_chunks} 个风格样本 · `+
+    (d.api_key_set?'API 已配置':'⚠ 未配置 DEEPSEEK_API_KEY');
+});
+fetch(API_BASE+'/api/authors').then(r=>r.json()).then(list=>{
+  $('authorlist').innerHTML=list.map(a=>`<option value="${a.author}">${a.count} 部</option>`).join('');
+});
+
+function log(msg,spin){
+  const d=document.createElement('div');
+  d.innerHTML=(spin?'<span class="spin"></span> ':'')+msg;
+  $('log').appendChild(d); $('log').scrollTop=1e9;
+}
+function badge(v){
+  if(!v||v.passed===undefined) return '';
+  if(v.passed) return `<span class="badge b-ok">去重通过 ${v.score?('· '+v.score):''}</span>`;
+  return `<span class="badge b-bad">${v.layer==='ngram'?'原文重合':v.layer==='plot'?'情节撞车':'语义撞脸'}</span>`;
+}
+function renderOutline(o,v){
+  state.outline=o; state.title=o.title||'无题';
+  const pts=(o.plot_points||[]).map(p=>`<span class="chip">${p}</span>`).join('');
+  return `<div class="card"><h2>${o.title||'无题'} ${badge(v)}</h2>
+    <div class="logline">${o.logline||''}</div>
+    <div class="chips">${pts}</div>
+    ${v&&!v.passed?`<div class="evi">${v.reason}｜撞车对象 ${v.source||''}</div>`:''}
+    </div><div id="secs"></div>`;
+}
+function renderSection(i,text,v,sec){
+  const el=document.createElement('div'); el.className='sec'; el.id='sec'+i;
+  el.innerHTML=`<div class="sec-head">
+      <span class="sec-meta">第 ${i+1} 段 · ${text.length} 字 ${sec&&sec.mood?'· '+sec.mood:''}</span>
+      <span>${badge(v)} <button class="ghost" onclick="rewrite(${i})">重写本段</button></span>
+    </div>
+    <div class="prose">${text.replace(/</g,'&lt;')}</div>
+    ${v&&!v.passed?`<div class="evi">${v.reason}｜片段「${v.evidence||''}」｜${v.source||''}</div>`:''}`;
+  return el;
+}
+async function rewrite(i){
+  const prev=i>0?state.sections[i-1]:'';
+  log(`重写第 ${i+1} 段…`,true);
+  const r=await fetch(API_BASE+'/api/rewrite',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({outline:state.outline,section_index:i,prev_tail:prev,
+      style_hint:state.style,inspiration:state.insp})}).then(r=>r.json());
+  state.sections[i]=r.text;
+  const old=$('sec'+i);
+  old.replaceWith(renderSection(i,r.text,r.dedup,(state.outline.sections||[])[i]));
+  log(`第 ${i+1} 段已重写`);
+}
+$('go').onclick=async()=>{
+  const insp=$('insp').value.trim();
+  if(!insp){alert('请先填写灵感');return;}
+  state={outline:null,sections:[],title:'',insp,style:$('style').value.trim()};
+  $('go').disabled=true; $('exp').disabled=true; $('log').innerHTML=''; $('main').innerHTML='';
+  const res=await fetch(API_BASE+'/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({inspiration:insp,style_hint:state.style,target_chars:+$('chars').value})});
+  if(!res.ok){ log('❌ '+(await res.text())); $('go').disabled=false; return; }
+  const reader=res.body.getReader(); const dec=new TextDecoder(); let buf='';
+  while(true){
+    const {done,value}=await reader.read(); if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const parts=buf.split('\n\n'); buf=parts.pop();
+    for(const p of parts){
+      if(!p.startsWith('data: '))continue;
+      const ev=JSON.parse(p.slice(6));
+      if(ev.type==='stage') log(ev.msg,true);
+      else if(ev.type==='outline'){ $('main').innerHTML=renderOutline(ev.outline,ev.dedup);
+        log(ev.dedup.passed?'大纲通过情节去重':'大纲情节撞车，重构中'); }
+      else if(ev.type==='style_refs') log(`已检索 ${ev.refs.length} 段风格范文：`+
+        ev.refs.map(r=>'《'+r.title+'》').join(' '));
+      else if(ev.type==='section'){ state.sections[ev.index]=ev.text;
+        $('secs').appendChild(renderSection(ev.index,ev.text,ev.dedup,(state.outline.sections||[])[ev.index])); }
+      else if(ev.type==='done'){ log(`✅ 完成，共 ${ev.result.chars} 字`); $('exp').disabled=false; }
+      else if(ev.type==='error') log('❌ '+ev.msg);
+    }
+  }
+  $('go').disabled=false;
+};
+$('exp').onclick=async()=>{
+  const content=state.sections.join('\n\n');
+  const r=await fetch(API_BASE+'/api/export',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({title:state.title,content})});
+  const blob=await r.blob(); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=state.title+'.md'; a.click();
+};
+$('upload').onclick=async()=>{
+  const f=$('file').files[0]; if(!f)return alert('请先选择文件');
+  $('upload').disabled=true; log(`正在上传 ${f.name}（${(f.size/1e6).toFixed(1)}MB）…`,true);
+  const fd=new FormData(); fd.append('file',f);
+  const r=await fetch(API_BASE+'/api/upload',{method:'POST',body:fd}).then(r=>r.json());
+  $('upload').disabled=false;
+  if(r.uploaded!=null){log(`✅ 已解压 ${r.uploaded} 个文件，目录现有 ${r.total_novels_ready} 篇小说`);}
+  else log('❌ '+JSON.stringify(r));
+};
+$('startIngest').onclick=async()=>{
+  $('startIngest').disabled=true;
+  log('开始建库，这可能需要几小时（支持断点续传）…',true);
+  const r=await fetch(API_BASE+'/api/ingest',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({})}).then(r=>r.json());
+  if(r.message)log(r.message+`（共 ${r.total} 篇）`);
+  else log('❌ 可能已有入库任务在运行');
+  // 轮询进度
+  const poll=setInterval(async()=>{
+    const s=await fetch(API_BASE+'/api/ingest/status').then(r=>r.json());
+    $('ingestStat').textContent=s.running?`${s.done}/${s.total}`:(s.status==='done'?'✅ 完成':'');
+    if(!s.running){clearInterval(poll);$('startIngest').disabled=false;log('入库完成');}
+  },3000);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "envId": "{{envId}}",
+  "functionRoot": ".",
+  "services": [
+    {
+      "name": "novel-forge",
+      "path": ".",
+      "type": "container",
+      "dockerfile": "Dockerfile"
+    }
+  ],
+  "hosting": {
+    "root": "./app/static",
+    "history": true
+  }
+}
