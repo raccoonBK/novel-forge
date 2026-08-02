@@ -2,8 +2,8 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
-    build-essential && rm -rf /var/lib/apt/lists/*
+# CPU 版 PyTorch（~200MB，替代默认 2.5GB CUDA 版，镜像从 9GB 缩到 ~2GB）
+RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
